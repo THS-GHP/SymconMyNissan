@@ -385,7 +385,7 @@ class MyNissan extends IPSModule
             . '&redirect_uri=' . rawurlencode(NSC_REDIRECT_URI)
             . '&client_id=' . NSC_CLIENT_ID
             . '&state=request_0'
-            . '&scope=' . rawurlencode(str_replace(' ', '+', NSC_SCOPE))
+            . '&scope=openid+name+profile+email+offline_access'
             . '&code_challenge=' . $codeChallenge
             . '&code_challenge_method=S256'
             . '&locale=de_DE&brand=Nissan&client=' . NSC_CLIENT;
@@ -415,19 +415,21 @@ class MyNissan extends IPSModule
             throw new Exception('MyNissan: Kein Auth-Code erhalten.');
         }
 
-        // 4) Token holen
-        $tokenResponse = $this->HttpPostJson(NSC_AUTH_BASE . '/oauth2/token', http_build_query([
+        // 4) Token holen (Parameter im Query-String, leerer Body - wie dartnissanconnect)
+        $tokenUrl = NSC_AUTH_BASE . '/oauth2/token?' . http_build_query([
             'redirect_uri'  => NSC_REDIRECT_URI,
             'grant_type'    => 'authorization_code',
             'client_id'     => NSC_CLIENT_ID,
             'code'          => $code,
             'code_verifier' => $codeVerifier,
             'scope'         => NSC_SCOPE
-        ]), []);
+        ]);
+        $tokenResponse = $this->HttpPostJson($tokenUrl, '', []);
         $clientToken = $tokenResponse['access_token'] ?? null;
         $idToken = $tokenResponse['id_token'] ?? null;
         if (!$clientToken || !$idToken) {
-            throw new Exception('MyNissan: Keine Tokens erhalten.');
+            $this->SendDebug('Token', 'Antwort: ' . substr(json_encode($tokenResponse), 0, 500), 0);
+            throw new Exception('MyNissan: Keine Tokens erhalten (Antwort im Debug).');
         }
 
         // 5) Kamereon-Bearer-Token
@@ -439,7 +441,8 @@ class MyNissan extends IPSModule
         );
         $bearer = $bearerResponse['access_token'] ?? null;
         if (!$bearer) {
-            throw new Exception('MyNissan: Kein Kamereon-Token erhalten.');
+            $this->SendDebug('Kamereon-Token', 'Antwort: ' . substr(json_encode($bearerResponse), 0, 500), 0);
+            throw new Exception('MyNissan: Kein Kamereon-Token erhalten (Antwort im Debug).');
         }
 
         return ['client' => $clientToken, 'bearer' => $bearer];
