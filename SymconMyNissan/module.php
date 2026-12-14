@@ -424,7 +424,7 @@ class MyNissan extends IPSModule
             'code_verifier' => $codeVerifier,
             'scope'         => NSC_SCOPE
         ]);
-        $tokenResponse = $this->HttpPostJson($tokenUrl, '', []);
+        [$tokenStatus, $tokenResponse] = $this->HttpPostJson($tokenUrl, '', []);
         $clientToken = $tokenResponse['access_token'] ?? null;
         $idToken = $tokenResponse['id_token'] ?? null;
         if (!$clientToken || !$idToken) {
@@ -433,7 +433,7 @@ class MyNissan extends IPSModule
         }
 
         // 5) Kamereon-Bearer-Token
-        $bearerResponse = $this->HttpPostJson(
+        [$bearerStatus, $bearerResponse] = $this->HttpPostJson(
             NSC_BFF_WEB . '/v1/oauth2/access_token?platform=Android',
             '',
             ['Authorization: ' . $idToken],
