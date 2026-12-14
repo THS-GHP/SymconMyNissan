@@ -1,1 +1,12 @@
-
+{
+    "id": "{8F2C4A17-9D6E-4B1C-A3F5-7C2E1D9B6A04}",
+    "name": "SymconMyNissan",
+    "author": "IP-Symcon Projekt (Vorlage, basierend auf dartnissanconnect)",
+    "url": "https://github.com/Tobiaswk/dartnissanconnect",
+    "compatibility": {
+        "version": "7.0"
+    },
+    "version": "0.1",
+    "build": 1,
+    "date": 0
+}
