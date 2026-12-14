@@ -286,16 +286,16 @@ class MyNissan extends IPSModule
                 'type'  => 'Label',
                 'label' => 'MyNissan (NissanConnect, EU) - inoffizielle API, min. 10 Minuten Abfrageintervall.'
             ],
-            ['type' => 'TextField', 'name' => 'Email', 'caption' => 'E-Mail (MyNissan-Konto)'],
-            ['type' => 'PasswordField', 'name' => 'Password', 'caption' => 'Passwort'],
+            ['type' => 'ValidationTextBox', 'name' => 'Email', 'caption' => 'E-Mail (MyNissan-Konto)'],
+            ['type' => 'PasswordTextField', 'name' => 'Password', 'caption' => 'Passwort'],
             [
                 'type' => 'Select',
                 'name' => 'VIN',
                 'caption' => 'Fahrzeug (VIN)',
                 'options' => $this->GetVehicleOptions()
             ],
-            ['type' => 'Number', 'name' => 'Interval', 'caption' => 'Abfrageintervall (Sekunden, min. 600)'],
-            ['type' => 'Number', 'name' => 'Zieltemperatur', 'caption' => 'Zieltemperatur Klima (Grad C)'],
+            ['type' => 'NumberSpinner', 'name' => 'Interval', 'caption' => 'Abfrageintervall (Sekunden, min. 600)'],
+            ['type' => 'NumberSpinner', 'name' => 'Zieltemperatur', 'caption' => 'Zieltemperatur Klima (Grad C)'],
             [
                 'type'    => 'Button',
                 'caption' => 'Fahrzeuge suchen',
