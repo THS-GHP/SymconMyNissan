@@ -205,6 +205,7 @@ class MyNissan extends IPSModule
                     1
                 );
                 $la = $location['data']['attributes'] ?? [];
+                $this->SendDebug('Location', 'Rohdaten: ' . json_encode($la), 0);
                 if (isset($la['gpsLatitude']) && isset($la['gpsLongitude'])) {
                     SetValue($this->GetIDForIdent('Latitude'), (float) $la['gpsLatitude']);
                     SetValue($this->GetIDForIdent('Longitude'), (float) $la['gpsLongitude']);
