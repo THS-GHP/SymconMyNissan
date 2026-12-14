@@ -342,17 +342,24 @@ class MyNissan extends IPSModule
 
     private function GetVehicleOptions(): array
     {
-        $options = [];
+        // Platzhalter, damit die Konfiguration auch vor der Fahrzeugsuche uebernommen werden kann
+        $options = [
+            ['caption' => 'Noch kein Fahrzeug gewaehlt (erst Fahrzeuge suchen)', 'value' => '']
+        ];
         foreach (json_decode($this->ReadPropertyString('VehicleList'), true) as $v) {
             $options[] = [
                 'caption' => $v['nickname'] . ' (' . $v['modelName'] . ')',
                 'value'   => $v['vin']
             ];
         }
-        if (empty($options)) {
+        if (count($options) === 1) {
             $vin = $this->ReadPropertyString('VIN');
             if ($vin !== '') {
                 $options[] = ['caption' => $vin, 'value' => $vin];
+                // Platzhalter entfernen, wenn bereits eine VIN gespeichert ist
+                if ($vin !== '') {
+                    array_shift($options);
+                }
             }
         }
         return $options;
