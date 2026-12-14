@@ -80,6 +80,12 @@ class MyNissan extends IPSModule
         if ($valid) {
             $this->SetStatus(102); // wird ggf. im Update korrigiert
             $this->SetTimerInterval('UpdateTimer', $interval * 1000);
+
+            // Zieltemperatur-Variable mit konfiguriertem Wert initialisieren
+            $tempId = @$this->GetIDForIdent('TargetTemperature');
+            if ($tempId !== false && GetValue($tempId) == 0) {
+                SetValue($tempId, max(16, min(27, $this->ReadPropertyInteger('Zieltemperatur'))));
+            }
         } else {
             $this->SetStatus(201); // inaktiv bis konfiguriert
             $this->SetTimerInterval('UpdateTimer', 0);
@@ -159,10 +165,17 @@ class MyNissan extends IPSModule
                     null,
                     1
                 );
-                SetValue($this->GetIDForIdent('Odometer'),
-                    (int) ($cockpit['data']['attributes']['odometer'] ?? 0));
+                $ca = $cockpit['data']['attributes'] ?? [];
+                $this->SendDebug('Cockpit', 'Rohdaten: ' . json_encode($ca), 0);
+                $odo = $ca['odometer'] ?? null;
+                if ($odo !== null) {
+                    if (isset($ca['odometerMultiplier'])) {
+                        $odo = $odo * $ca['odometerMultiplier'];
+                    }
+                    SetValue($this->GetIDForIdent('Odometer'), (int) $odo);
+                }
             } catch (Exception $e) {
-                $this->SendDebug('Cockpit', $e->getMessage(), 0);
+                $this->SendDebug('Cockpit', 'Fehler: ' . $e->getMessage(), 0);
             }
 
             $this->SetStatus(102);
