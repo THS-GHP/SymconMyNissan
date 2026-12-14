@@ -48,6 +48,16 @@ class MyNissan extends IPSModule
             IPS_SetVariableProfileValues('NSC.temp', 16, 27, 1);
             IPS_SetVariableProfileText('NSC.temp', '', ' °C');
         }
+        if (!IPS_VariableProfileExists('NSC.kmTotal')) {
+            IPS_CreateVariableProfile('NSC.kmTotal', 1); // 1 = Integer
+            IPS_SetVariableProfileValues('NSC.kmTotal', 0, 1000000, 1);
+            IPS_SetVariableProfileText('NSC.kmTotal', '', ' km');
+        }
+
+        // HTML-SDK-Kachel aktivieren (Symcon >= 7.1)
+        if (method_exists($this, 'SetVisualizationType')) {
+            $this->SetVisualizationType(1);
+        }
 
         // Variablen
         $this->RegisterVariableInteger('BatteryLevel', 'Akkustand', '~Intensity.100');
@@ -56,7 +66,9 @@ class MyNissan extends IPSModule
         $this->RegisterVariableBoolean('PlugStatus', 'Stecker', '~Switch');
         $this->RegisterVariableBoolean('Charging', 'Laedt', '~Switch');
         $this->RegisterVariableInteger('TimeToFull', 'Restladezeit (Minuten)', '');
-        $this->RegisterVariableInteger('Odometer', 'Kilometerstand', '');
+        $this->RegisterVariableInteger('Odometer', 'Kilometerstand', 'NSC.kmTotal');
+        $this->RegisterVariableFloat('Latitude', 'Breitengrad', '');
+        $this->RegisterVariableFloat('Longitude', 'Laengengrad', '');
         $this->RegisterVariableString('LastUpdate', 'Letzte Aktualisierung', '');
 
         // Schaltbare Variablen (mit Aktion)
@@ -114,9 +126,13 @@ class MyNissan extends IPSModule
                 IPS_SetProperty($this->InstanceID, 'Zieltemperatur', (int) $Value);
                 IPS_ApplyChanges($this->InstanceID);
                 break;
+            case 'Refresh':
+                $this->Update();
+                break;
             default:
                 $this->SendDebug('RequestAction', 'Unbekannter Ident: ' . $Ident, 0);
         }
+        $this->SendTile();
     }
 
     public function Destroy()
@@ -179,7 +195,26 @@ class MyNissan extends IPSModule
                 $this->SendDebug('Cockpit', 'Fehler: ' . $e->getMessage(), 0);
             }
 
+            // Standort (optional, kann je nach Vertrag/Region gesperrt sein)
+            try {
+                $location = $this->RequestAPI(
+                    NSC_CAR_ADAPTER . '/v1/cars/' . $vin . '/location',
+                    'GET',
+                    $token,
+                    null,
+                    1
+                );
+                $la = $location['data']['attributes'] ?? [];
+                if (isset($la['gpsLatitude']) && isset($la['gpsLongitude'])) {
+                    SetValue($this->GetIDForIdent('Latitude'), (float) $la['gpsLatitude']);
+                    SetValue($this->GetIDForIdent('Longitude'), (float) $la['gpsLongitude']);
+                }
+            } catch (Exception $e) {
+                $this->SendDebug('Location', 'Fehler: ' . $e->getMessage(), 0);
+            }
+
             $this->SetStatus(102);
+            $this->SendTile();
         } catch (Exception $e) {
             $this->SendDebug('Update', $e->getMessage(), 0);
             $this->SetStatus(204); // Kommunikationsfehler
@@ -287,6 +322,96 @@ class MyNissan extends IPSModule
     {
         $this->GetTokens();
         return true;
+    }
+
+
+    // ===== HTML-Kachel =====================================================
+
+    /** Kachel-HTML (HTML-SDK). Initialdaten werden per handleMessage uebergeben. */
+    public function GetVisualizationTile(): string
+    {
+        $html = '<style>
+.nsc { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; height: 100%;
+       box-sizing: border-box; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.nsc h2 { margin: 0; font-size: 1em; display: flex; align-items: center; gap: 8px; }
+.nsc .bar { height: 22px; border-radius: 6px; background: var(--card-color, #444); overflow: hidden;
+            border: 1px solid rgba(128,128,128,.35); }
+.nsc .bar > div { height: 100%; background: var(--accent-color, #2F6B4F); transition: width .5s; }
+.nsc .row { display: flex; justify-content: space-between; font-size: .9em; }
+.nsc .sw { display: flex; gap: 6px; }
+.nsc button { flex: 1; padding: 8px 4px; border: 0; border-radius: 6px; cursor: pointer;
+              background: var(--accent-color, #2F6B4F); color: var(--on-accent-color, #fff); font-size: .85em; }
+.nsc button.off { background: rgba(128,128,128,.35); color: inherit; }
+.nsc .small { font-size: .75em; opacity: .7; }
+</style>
+<div class="nsc" id="nsc">
+  <h2><i class="fa-kit fa-solid fa-car"></i> <span id="nsc-name">Nissan</span></h2>
+  <div class="bar"><div id="nsc-fill" style="width:0%"></div></div>
+  <div class="row"><span>Akku</span><b id="nsc-soc">-- %</b></div>
+  <div class="row"><span>Reichweite</span><b id="nsc-range">-- km</b></div>
+  <div class="row"><span>Status</span><b id="nsc-state">--</b></div>
+  <div class="row"><span>Kilometerstand</span><b id="nsc-km">--</b></div>
+  <div class="sw">
+    <button id="nsc-charge" class="off">Laden</button>
+    <button id="nsc-climate" class="off">Klima</button>
+    <button id="nsc-refresh">&#8635;</button>
+  </div>
+  <div class="row small"><span id="nsc-time"></span><span id="nsc-rem"></span></div>
+</div>
+<script>
+function nscSet(id, v) { var e = document.getElementById(id); if (e) e.textContent = v; }
+function handleMessage(raw) {
+  var d = (typeof raw === "string") ? JSON.parse(raw) : raw;
+  nscSet("nsc-name", d.name);
+  document.getElementById("nsc-fill").style.width = d.soc + "%";
+  nscSet("nsc-soc", d.soc + " %");
+  nscSet("nsc-range", d.range + " km");
+  nscSet("nsc-state", d.state);
+  nscSet("nsc-km", d.km);
+  nscSet("nsc-time", d.time);
+  nscSet("nsc-rem", d.rem);
+  var b = document.getElementById("nsc-charge");
+  b.textContent = d.charging ? "Laden stoppen" : "Laden";
+  b.className = d.charging ? "" : "off";
+  var c = document.getElementById("nsc-climate");
+  c.textContent = d.climate ? "Klima stoppen" : "Klima";
+  c.className = d.climate ? "" : "off";
+}
+document.getElementById("nsc-charge").onclick = function () { requestAction("ChargeControl", this.className === "off"); };
+document.getElementById("nsc-climate").onclick = function () { requestAction("ClimateControl", this.className === "off"); };
+document.getElementById("nsc-refresh").onclick = function () { requestAction("Refresh", true); };
+</script>';
+        return $html . '<script>handleMessage(' . json_encode(json_encode($this->GetTileData())) . ');</script>';
+    }
+
+    private function GetTileData(): array
+    {
+        $soc = (int) GetValue($this->GetIDForIdent('BatteryLevel'));
+        $charging = (bool) GetValue($this->GetIDForIdent('Charging'));
+        $plug = (bool) GetValue($this->GetIDForIdent('PlugStatus'));
+        $rem = (int) GetValue($this->GetIDForIdent('TimeToFull'));
+        $state = $charging ? 'laedt' : ($plug ? 'eingesteckt' : 'bereit');
+        return [
+            'name'    => IPS_GetName($this->InstanceID),
+            'soc'     => $soc,
+            'range'   => (int) GetValue($this->GetIDForIdent('RangeHvacOff')),
+            'state'   => $state,
+            'km'      => number_format((float) GetValue($this->GetIDForIdent('Odometer')), 0, ',', '.') . ' km',
+            'charging'=> $charging,
+            'climate' => (bool) GetValue($this->GetIDForIdent('ClimateControl')),
+            'time'    => GetValue($this->GetIDForIdent('LastUpdate')),
+            'rem'     => $rem > 0 ? 'voll in ' . intdiv($rem, 60) . 'h ' . ($rem % 60) . 'min' : ''
+        ];
+    }
+
+    /** Aktualisierte Daten an die Kachel pushen. */
+    private function SendTile(): void
+    {
+        if (method_exists($this, 'UpdateVisualizationValue')) {
+            $this->UpdateVisualizationValue(json_encode($this->GetTileData()));
+        } elseif (method_exists($this, 'UpdateVisualizationTile')) {
+            $this->UpdateVisualizationTile(json_encode($this->GetTileData()));
+        }
     }
 
     // ===== Konfigurationsformular ==========================================
