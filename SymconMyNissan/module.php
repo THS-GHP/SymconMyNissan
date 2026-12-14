@@ -287,7 +287,7 @@ class MyNissan extends IPSModule
                 'label' => 'MyNissan (NissanConnect, EU) - inoffizielle API, min. 10 Minuten Abfrageintervall.'
             ],
             ['type' => 'ValidationTextBox', 'name' => 'Email', 'caption' => 'E-Mail (MyNissan-Konto)'],
-            ['type' => 'PasswordTextField', 'name' => 'Password', 'caption' => 'Passwort'],
+            ['type' => 'PasswordTextBox', 'name' => 'Password', 'caption' => 'Passwort'],
             [
                 'type' => 'Select',
                 'name' => 'VIN',
