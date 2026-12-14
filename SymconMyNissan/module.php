@@ -37,9 +37,17 @@ class MyNissan extends IPSModule
 
         $this->RegisterTimer('UpdateTimer', 0, 'NSC_Update($_IPS[\'TARGET\']);');
 
-        // Eigene Variablenprofile
-        $this->RegisterProfileFloat('NSC.km', '', '', ' km', 0.0, 2000.0, 0);
-        $this->RegisterProfileInteger('NSC.temp', '', '', ' °C', 16, 27, 1);
+        // Eigene Variablenprofile (native IPS-Funktionen)
+        if (!IPS_VariableProfileExists('NSC.km')) {
+            IPS_CreateVariableProfile('NSC.km', 2); // 2 = Float
+            IPS_SetVariableProfileValues('NSC.km', 0.0, 2000.0, 0.1);
+            IPS_SetVariableProfileText('NSC.km', '', ' km');
+        }
+        if (!IPS_VariableProfileExists('NSC.temp')) {
+            IPS_CreateVariableProfile('NSC.temp', 1); // 1 = Integer
+            IPS_SetVariableProfileValues('NSC.temp', 16, 27, 1);
+            IPS_SetVariableProfileText('NSC.temp', '', ' °C');
+        }
 
         // Variablen
         $this->RegisterVariableInteger('BatteryLevel', 'Akkustand', '~Intensity.100');
