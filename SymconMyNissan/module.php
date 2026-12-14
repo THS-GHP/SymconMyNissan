@@ -37,10 +37,14 @@ class MyNissan extends IPSModule
 
         $this->RegisterTimer('UpdateTimer', 0, 'NSC_Update($_IPS[\'TARGET\']);');
 
+        // Eigene Variablenprofile
+        $this->RegisterProfileFloat('NSC.km', '', '', ' km', 0.0, 2000.0, 0);
+        $this->RegisterProfileInteger('NSC.temp', '', '', ' °C', 16, 27, 1);
+
         // Variablen
         $this->RegisterVariableInteger('BatteryLevel', 'Akkustand', '~Intensity.100');
-        $this->RegisterVariableFloat('RangeHvacOff', 'Reichweite (konditioniert)', '.km');
-        $this->RegisterVariableFloat('RangeHvacOn', 'Reichweite (ohne Klima)', '.km');
+        $this->RegisterVariableFloat('RangeHvacOff', 'Reichweite (konditioniert)', 'NSC.km');
+        $this->RegisterVariableFloat('RangeHvacOn', 'Reichweite (ohne Klima)', 'NSC.km');
         $this->RegisterVariableBoolean('PlugStatus', 'Stecker', '~Switch');
         $this->RegisterVariableBoolean('Charging', 'Laedt', '~Switch');
         $this->RegisterVariableInteger('TimeToFull', 'Restladezeit (Minuten)', '');
@@ -52,7 +56,7 @@ class MyNissan extends IPSModule
         $this->EnableAction('ChargeControl');
         $this->RegisterVariableBoolean('ClimateControl', 'Klimatisierung', '~Switch');
         $this->EnableAction('ClimateControl');
-        $this->RegisterVariableInteger('TargetTemperature', 'Zieltemperatur', '~Intensity.1');
+        $this->RegisterVariableInteger('TargetTemperature', 'Zieltemperatur', 'NSC.temp');
         $this->EnableAction('TargetTemperature');
     }
 
