@@ -352,6 +352,7 @@ class MyNissan extends IPSModule
   <div class="row"><span>Reichweite</span><b id="nsc-range">-- km</b></div>
   <div class="row"><span>Status</span><b id="nsc-state">--</b></div>
   <div class="row"><span>Kilometerstand</span><b id="nsc-km">--</b></div>
+  <div class="row"><span>Standort</span><b><a id="nsc-loc" href="#" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">--</a></b></div>
   <div class="sw">
     <button id="nsc-charge" class="off">Laden</button>
     <button id="nsc-climate" class="off">Klima</button>
@@ -369,6 +370,11 @@ function handleMessage(raw) {
   nscSet("nsc-range", d.range + " km");
   nscSet("nsc-state", d.state);
   nscSet("nsc-km", d.km);
+  var a = document.getElementById("nsc-loc");
+  if (d.lat && d.lon) {
+    a.textContent = d.lat.toFixed(4) + ", " + d.lon.toFixed(4);
+    a.href = "https://www.openstreetmap.org/?mlat=" + d.lat + "&mlon=" + d.lon + "#map=17/" + d.lat + "/" + d.lon;
+  } else { a.textContent = "--"; a.removeAttribute("href"); }
   nscSet("nsc-time", d.time);
   nscSet("nsc-rem", d.rem);
   var b = document.getElementById("nsc-charge");
@@ -400,6 +406,8 @@ document.getElementById("nsc-refresh").onclick = function () { requestAction("Re
             'km'      => number_format((float) GetValue($this->GetIDForIdent('Odometer')), 0, ',', '.') . ' km',
             'charging'=> $charging,
             'climate' => (bool) GetValue($this->GetIDForIdent('ClimateControl')),
+            'lat'     => (float) GetValue($this->GetIDForIdent('Latitude')),
+            'lon'     => (float) GetValue($this->GetIDForIdent('Longitude')),
             'time'    => GetValue($this->GetIDForIdent('LastUpdate')),
             'rem'     => $rem > 0 ? 'voll in ' . intdiv($rem, 60) . 'h ' . ($rem % 60) . 'min' : ''
         ];
