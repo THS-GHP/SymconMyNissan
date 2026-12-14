@@ -167,7 +167,8 @@ class MyNissan extends IPSModule
                 );
                 $ca = $cockpit['data']['attributes'] ?? [];
                 $this->SendDebug('Cockpit', 'Rohdaten: ' . json_encode($ca), 0);
-                $odo = $ca['odometer'] ?? null;
+                // Nissan Leaf liefert 'totalMileage' (km) statt 'odometer'
+                $odo = $ca['totalMileage'] ?? $ca['odometer'] ?? null;
                 if ($odo !== null) {
                     if (isset($ca['odometerMultiplier'])) {
                         $odo = $odo * $ca['odometerMultiplier'];
