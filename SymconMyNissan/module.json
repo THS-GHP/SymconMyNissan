@@ -1,1 +1,16 @@
-
+{
+    "id": "{C7A1E5D3-3F4B-4E29-9A6B-8D1C2E7F5B31}",
+    "name": "MyNissan",
+    "type": 3,
+    "vendor": "Nissan",
+    "aliases": [
+        "Nissan Leaf",
+        "NissanConnect",
+        "My Nissan"
+    ],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "NSC",
+    "url": "https://github.com/Tobiaswk/dartnissanconnect"
+}
